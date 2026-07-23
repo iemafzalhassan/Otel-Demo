@@ -7,6 +7,14 @@
       "type": "datasource",
       "pluginId": "prometheus",
       "pluginName": "Prometheus"
+    },
+    {
+      "name": "DS_TEMPO",
+      "label": "Tempo",
+      "description": "",
+      "type": "datasource",
+      "pluginId": "tempo",
+      "pluginName": "Tempo"
     }
   ],
   "__elements": {},
@@ -28,12 +36,6 @@
       "id": "timeseries",
       "name": "Time series",
       "version": ""
-    },
-    {
-      "type": "datasource",
-      "id": "prometheus",
-      "name": "Prometheus",
-      "version": "1.0.0"
     }
   ],
   "annotations": {
@@ -49,6 +51,19 @@
         "iconColor": "rgba(0, 211, 255, 1)",
         "name": "Annotations & Alerts",
         "type": "dashboard"
+      },
+      {
+        "datasource": {
+          "type": "prometheus",
+          "uid": "${DS_PROMETHEUS}"
+        },
+        "enable": true,
+        "expr": "changes(kube_deployment_status_replicas_updated{namespace=\"otel-demo\"}[1m]) > 0",
+        "iconColor": "purple",
+        "name": "Deployments",
+        "step": "1m",
+        "titleFormat": "Deployment Updated",
+        "type": "tags"
       }
     ]
   },
@@ -69,17 +84,7 @@
           "color": {
             "mode": "thresholds"
           },
-          "mappings": [
-            {
-              "options": {
-                "match": "null",
-                "result": {
-                  "text": "N/A"
-                }
-              },
-              "type": "special"
-            }
-          ],
+          "mappings": [],
           "thresholds": {
             "mode": "absolute",
             "steps": [
@@ -88,23 +93,28 @@
                 "value": null
               },
               {
-                "color": "red",
+                "color": "#EAB839",
                 "value": 1
+              },
+              {
+                "color": "red",
+                "value": 3
               }
             ]
-          }
+          },
+          "unit": "s"
         },
         "overrides": []
       },
       "gridPos": {
-        "h": 6,
-        "w": 8,
+        "h": 5,
+        "w": 6,
         "x": 0,
         "y": 0
       },
-      "id": 1,
+      "id": 2,
       "options": {
-        "colorMode": "background",
+        "colorMode": "value",
         "graphMode": "area",
         "justifyMode": "auto",
         "orientation": "auto",
@@ -124,12 +134,12 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "sum(kube_pod_status_phase{namespace=\"otel-demo\", phase=~\"Failed|Unknown|Pending\"}) + sum(kube_pod_status_ready{namespace=\"otel-demo\", condition=\"false\"})",
-          "legendFormat": "Unhealthy Pods",
+          "expr": "histogram_quantile(0.95, sum(rate(http_server_duration_seconds_bucket{namespace=\"otel-demo\", service_name=~\"checkout.*|frontend.*\"}[5m])) by (le))",
+          "legendFormat": "P95 Latency",
           "refId": "A"
         }
       ],
-      "title": "Unhealthy Pods (Should be 0)",
+      "title": "P95 Latency (Checkout/Frontend)",
       "type": "stat"
     },
     {
@@ -140,7 +150,75 @@
       "fieldConfig": {
         "defaults": {
           "color": {
-            "mode": "palette-classic"
+            "mode": "thresholds"
+          },
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "#EAB839",
+                "value": 0.05
+              },
+              {
+                "color": "red",
+                "value": 0.1
+              }
+            ]
+          },
+          "unit": "percentunit"
+        },
+        "overrides": []
+      },
+      "gridPos": {
+        "h": 5,
+        "w": 6,
+        "x": 6,
+        "y": 0
+      },
+      "id": 3,
+      "options": {
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto",
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "textMode": "auto"
+      },
+      "pluginVersion": "10.0.0",
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "sum(rate(http_server_requests_total{namespace=\"otel-demo\", http_status_code=~\"5.*\"}[5m])) / sum(rate(http_server_requests_total{namespace=\"otel-demo\"}[5m]))",
+          "legendFormat": "Error Rate",
+          "refId": "A"
+        }
+      ],
+      "title": "HTTP 5xx Error Rate",
+      "type": "stat"
+    },
+    {
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "color": {
+            "mode": "thresholds"
           },
           "custom": {
             "axisCenteredZero": false,
@@ -149,8 +227,8 @@
             "axisPlacement": "auto",
             "barAlignment": 0,
             "drawStyle": "line",
-            "fillOpacity": 10,
-            "gradientMode": "none",
+            "fillOpacity": 20,
+            "gradientMode": "opacity",
             "hideFrom": {
               "legend": false,
               "tooltip": false,
@@ -166,10 +244,10 @@
             "spanNulls": false,
             "stacking": {
               "group": "A",
-              "mode": "none"
+              "mode": "normal"
             },
             "thresholdsStyle": {
-              "mode": "off"
+              "mode": "area"
             }
           },
           "mappings": [],
@@ -191,11 +269,11 @@
       },
       "gridPos": {
         "h": 9,
-        "w": 16,
-        "x": 8,
+        "w": 12,
+        "x": 12,
         "y": 0
       },
-      "id": 2,
+      "id": 4,
       "options": {
         "legend": {
           "calcs": [],
@@ -219,7 +297,7 @@
           "refId": "A"
         }
       ],
-      "title": "CPU Usage per Pod",
+      "title": "CPU Usage per Pod (Spikes > 95% Node Capacity)",
       "type": "timeseries"
     }
   ],
@@ -227,7 +305,8 @@
   "schemaVersion": 38,
   "style": "dark",
   "tags": [
-    "otel-demo"
+    "otel-demo",
+    "mcp-talk"
   ],
   "templating": {
     "list": []
@@ -238,7 +317,7 @@
   },
   "timepicker": {},
   "timezone": "",
-  "title": "Otel Demo - Incident Response Dashboard",
-  "uid": "otel-demo-incident",
+  "title": "Alert to Action - MCP Live Demo",
+  "uid": "alert-to-action",
   "version": 1
 }
