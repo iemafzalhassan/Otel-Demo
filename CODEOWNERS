@@ -1,0 +1,5 @@
+# These owners will be the default reviewers for pull requests.
+
+*       @iemafzalhassan
+/docs/  @iemafzalhassan
+/scripts/ @iemafzalhassan

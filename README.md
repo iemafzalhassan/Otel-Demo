@@ -1,84 +1,89 @@
-# OpenTelemetry Astronomy Shop Demo
+<div align="center">
+  <img src="https://grafana.com/static/assets/img/grafana-logo-dark.svg" alt="Grafana Labs" width="300"/>
+  <h1>Grafana MCP: AI-Powered Incident Response</h1>
+  <p><strong>A Flagship Open Source Reference Implementation for Cloud-Native Chaos & AI Resolution</strong></p>
+  
+  [![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+  [![OpenTelemetry](https://img.shields.io/badge/OpenTelemetry-0.40.10-blueviolet.svg)](https://opentelemetry.io/)
+  [![Grafana MCP](https://img.shields.io/badge/Grafana%20MCP-Ready-orange.svg)](https://grafana.com)
+</div>
 
-Welcome to the companion repository for the **"From Alert to Action - Grafana MCP Talk"**!
+---
 
-This repository contains the presentation deck and the exact, optimized configurations needed to replicate the OpenTelemetry Astronomy Shop demo in your own environment. 
+> **Note**: This repository contains the exact configuration and runbooks presented at the *Grafana & Friends Mumbai Meetup*. 
 
-By following this guide, you will deploy a microservices-based e-commerce application (Astronomy Shop) instrumented with OpenTelemetry, and route all its traces, metrics, and logs to Grafana Cloud via Grafana Alloy.
+## 📖 The Story
 
-## 📂 Repository Contents
-- **`presentation/`**: Contains the slides from the talk.
-- **`manifests/values.yaml`**: The optimized Helm configuration file. It explicitly sets `OTEL_SERVICE_NAME` to fix crash-loops, disables heavy components (like `loadgenerator` and `opensearch`) to save memory, and configures the OpenTelemetry Collector to forward data to Grafana Alloy.
+An e-commerce application is deployed. Telemetry is flowing. Dashboards are green.  
+Suddenly, a massive CPU spike hits the cluster. Latency skyrockets. Alerts fire.
 
-## 📋 Prerequisites
-To deploy this demo, you will need:
-1. A running Kubernetes cluster (e.g., Minikube, kind, AKS, EKS, GKE).
-2. `kubectl` installed and configured to communicate with your cluster.
-3. `helm` installed on your local machine.
-4. (Optional but recommended) Grafana Alloy deployed in the `monitoring` namespace (or update the endpoint in `values.yaml` to point to your telemetry backend).
+Instead of manually digging through dozens of panels and logs, the engineer opens VS Code. Using the **Grafana MCP (Model Context Protocol)**, they ask their AI assistant:
+> *"I see a massive CPU spike on the Grafana incident dashboard. Can you check which pods are consuming the most CPU right now?"*
 
-## 🚀 Deployment Instructions
+The AI natively queries Prometheus via Grafana, identifies the rogue process, reads the Kubernetes logs, and instantly generates a Root Cause Analysis (RCA), a Runbook, and the exact `kubectl` command to mitigate the disaster.
 
-We will deploy the application using the official OpenTelemetry Helm chart, but we will override the default settings with our optimized `values.yaml`.
+**This repository gives you everything you need to replicate that exact story.**
 
-### Step 1: Add the OpenTelemetry Helm Repository
-First, add the official OpenTelemetry Helm repository to your local Helm client:
+## ✨ Features
+- **End-to-End Observability**: Pre-configured Helm values for the OpenTelemetry Astronomy Shop, routing OTLP to Grafana Alloy.
+- **Chaos Engineering**: Built-in `Makefile` scripts to intentionally break your cluster (CPU spikes, CrashLoops).
+- **AI Prompt Library**: Tested prompts for triaging, diagnosing, and mitigating incidents via Grafana MCP.
+- **Enterprise Runbooks**: Professional Markdown runbooks for every simulated incident.
+- **Pre-built Dashboards**: A custom `dashboard.json` that turns red when the cluster breaks and green when the AI fixes it.
+
+## 🏗️ Architecture
+
+```mermaid
+graph LR
+    App[Astronomy Shop] -- OTLP --> Alloy[Grafana Alloy]
+    Alloy -- Metrics --> Prom[(Prometheus)]
+    Alloy -- Logs --> Loki[(Loki)]
+    Alloy -- Traces --> Tempo[(Tempo)]
+    Grafana[Grafana] --> Prom & Loki & Tempo
+    VSCode[IDE + AI] -- MCP --> Grafana
+```
+*(For a deeper dive, see [Architecture Overview](architecture/overview.md))*
+
+## 🚀 Quick Start
+
+Ensure you have a Kubernetes cluster (`kind`, `minikube`, or AKS), `kubectl`, and `helm` installed.
 
 ```bash
-helm repo add open-telemetry https://open-telemetry.github.io/opentelemetry-helm-charts
-helm repo update
+# 1. Clone the repository
+git clone https://github.com/iemafzalhassan/Otel-Demo.git
+cd Otel-Demo
+
+# 2. Add Helm repos & Deploy the application
+make demo
+
+# 3. Port-forward the frontend to view the shop
+make dashboard
 ```
 
-### Step 2: Create a Namespace
-Create a dedicated namespace for the demo to keep things isolated:
+## 💥 Breaking Things (The Fun Part)
+
+Once the application is running and your Grafana dashboards are green, it's time to break it.
 
 ```bash
-kubectl create namespace otel-demo
+# Trigger an incident (e.g., High CPU Spike or Redis CrashLoop)
+make incident
 ```
 
-### Step 3: Deploy the Astronomy Shop
-Run the following `helm install` command from the root of this repository to deploy the application using our custom values:
+Head over to your Grafana Dashboard. You will see the panels turn **RED**. Now, open your IDE and use the [Grafana MCP Setup](docs/mcp-setup.md) to ask the AI to fix it! 
 
-```bash
-helm install opentelemetry-demo open-telemetry/opentelemetry-demo \
-  --namespace otel-demo \
-  --version 0.40.10 \
-  --values manifests/values.yaml
-```
+Need inspiration? Check out the [AI Prompt Library](docs/prompts.md).
 
-*Note: We lock the version to `0.40.10` to ensure compatibility with these specific values.*
+## 📂 Repository Structure
 
-### Step 4: Verify the Deployment
-It may take a few minutes for all the microservices to pull their images and start. You can watch the progress using:
+- `kubernetes/` - Optimized Helm values for the Otel Demo.
+- `scripts/` - Bash scripts for load generation and chaos engineering.
+- `incidents/` - Detailed descriptions of each simulated incident.
+- `runbooks/` - Actionable mitigation steps for incidents.
+- `grafana/` - Pre-built dashboard JSON models.
+- `docs/` - Guides for setting up MCP and interacting with the LLM.
 
-```bash
-kubectl get pods -n otel-demo -w
-```
+## 🤝 Contributing
+We welcome contributions! Have a cool idea for a new incident scenario? Want to improve a runbook? See our [Contributing Guide](CONTRIBUTING.md) and open a PR.
 
-Once all pods are in the `Running` state, the application is fully deployed!
-
-### Step 5: Access the Frontend
-To view the Astronomy Shop in your browser, set up a port forward to the frontend service:
-
-```bash
-kubectl port-forward svc/opentelemetry-demo-frontendproxy 8080:8080 -n otel-demo
-```
-Now, open your browser and navigate to `http://localhost:8080`.
-
-## 🔄 Making Changes
-If you modify `manifests/values.yaml` (for example, to point the OTLP endpoint to a different receiver), you can apply the changes using `helm upgrade`:
-
-```bash
-helm upgrade opentelemetry-demo open-telemetry/opentelemetry-demo \
-  --namespace otel-demo \
-  --version 0.40.10 \
-  --values manifests/values.yaml
-```
-
-## 🧹 Cleanup
-When you are done with the demo, you can easily remove all resources by running:
-
-```bash
-helm uninstall opentelemetry-demo --namespace otel-demo
-kubectl delete namespace otel-demo
-```
+## 📄 License
+This project is licensed under the [Apache License 2.0](LICENSE).
