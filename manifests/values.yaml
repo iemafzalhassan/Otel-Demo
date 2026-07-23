@@ -1,0 +1,55 @@
+# OpenTelemetry Astronomy Shop Demo - Optimized Values
+# These values are tuned for a lightweight demo environment integrated with Grafana Alloy.
+
+default:
+  env:
+    # Explicitly set the service name so traces are correctly tagged
+    - name: OTEL_SERVICE_NAME
+      valueFrom:
+        fieldRef:
+          apiVersion: v1
+          fieldPath: "metadata.labels['app.kubernetes.io/component']"
+    - name: OTEL_COLLECTOR_NAME
+      value: "opentelemetry-demo-otelcol"
+    # Route all OTLP traffic (traces/metrics/logs) to the Grafana Alloy receiver
+    - name: OTEL_EXPORTER_OTLP_ENDPOINT
+      value: "http://k8s-monitoring-alloy-receiver.monitoring.svc:4318"
+      
+  # (Optional) Spot node tolerations for cost-optimized clusters (e.g. AKS)
+  schedulingRules:
+    tolerations:
+      - key: "kubernetes.azure.com/scalesetpriority"
+        operator: "Equal"
+        value: "spot"
+        effect: "NoSchedule"
+
+# Disable built-in observability backends (we use Grafana Cloud / Alloy instead)
+prometheus:
+  enabled: false
+grafana:
+  enabled: false
+jaeger:
+  enabled: false
+opensearch:
+  enabled: false
+
+# Configure the OpenTelemetry Collector to forward telemetry to Grafana Alloy
+opentelemetry-collector:
+  enabled: true
+  config:
+    exporters:
+      otlphttp/alloy:
+        endpoint: "http://k8s-monitoring-alloy-receiver.monitoring.svc:4318"
+    service:
+      pipelines:
+        traces:
+          exporters: [otlphttp/alloy]
+        metrics:
+          exporters: [otlphttp/alloy]
+        logs:
+          exporters: [otlphttp/alloy]
+
+# Disable the heavy load-generator to save memory (especially on small clusters)
+components:
+  loadgenerator:
+    enabled: false
