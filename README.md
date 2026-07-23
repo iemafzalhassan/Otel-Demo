@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="https://grafana.com/static/assets/img/grafana-logo-dark.svg" alt="Grafana Labs" width="300"/>
+  <img src="https://github.com/user-attachments/assets/6af5baa8-a086-4c31-8f1f-671642299865" alt="Grafana Labs" width="50"/>
   <h1>Grafana MCP: AI-Powered Incident Response</h1>
   <p><strong>A Flagship Open Source Reference Implementation for Cloud-Native Chaos & AI Resolution</strong></p>
   
