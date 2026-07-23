@@ -81,7 +81,7 @@
             "type": "prometheus",
             "uid": "grafanacloud-prom"
           },
-          "expr": "sum(rate({__name__=~\"http_server_.*duration_.*count\", http_response_status_code=~\"5..\"}[5m])) / sum(rate({__name__=~\"http_server_.*duration_.*count\"}[5m])) * 100",
+          "expr": "(sum(rate({__name__=~\"http_server_.*duration_.*count\", http_status_code=~\"5..\"}[5m])) or vector(0)) / sum(rate({__name__=~\"http_server_.*duration_.*count\"}[5m])) * 100",
           "format": "time_series",
           "instant": false,
           "legendFormat": "Error Rate (%)",
@@ -250,15 +250,73 @@
             "type": "prometheus",
             "uid": "grafanacloud-prom"
           },
-          "expr": "sum by (service_name) (rate({__name__=~\"http_server_.*duration_.*count\"}[1m]))",
+          "expr": "sum by (job) (rate({__name__=~\"http_server_.*duration_.*count\"}[5m]))",
           "format": "time_series",
           "instant": false,
-          "legendFormat": "{{service_name}}",
+          "legendFormat": "{{job}}",
           "refId": "A"
         }
       ],
       "title": "Requests per Second by Service",
       "type": "timeseries"
+    },
+    {
+      "type": "stat",
+      "title": "Frontend API Errors (Cart gRPC Failures)",
+      "gridPos": {
+        "h": 8,
+        "w": 12,
+        "x": 0,
+        "y": 16
+      },
+      "targets": [
+        {
+          "datasource": {
+            "type": "prometheus",
+            "uid": "grafanacloud-prom"
+          },
+          "expr": "sum(rate(app_frontend_requests_total{status=~\"5..\"}[5m])) or vector(0)",
+          "format": "time_series",
+          "instant": false,
+          "legendFormat": "API Errors",
+          "refId": "A"
+        }
+      ],
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "area",
+        "justifyMode": "auto",
+        "orientation": "auto"
+      },
+      "fieldConfig": {
+        "defaults": {
+          "mappings": [],
+          "thresholds": {
+            "mode": "absolute",
+            "steps": [
+              {
+                "color": "green",
+                "value": null
+              },
+              {
+                "color": "red",
+                "value": 0.0001
+              }
+            ]
+          },
+          "color": {
+            "mode": "thresholds"
+          }
+        },
+        "overrides": []
+      }
     }
   ],
   "refresh": "5s",
